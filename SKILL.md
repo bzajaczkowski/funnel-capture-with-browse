@@ -226,6 +226,21 @@ $B viewport 390x844   # viewport resets after every handoff — always re-set it
 $B snapshot -i
 ```
 
+### Auth gates (login / create account) — always handoff, never stop
+
+When the funnel hits a login wall or account-creation screen, **always issue `$B handoff`
+and let the user authenticate**. Never stop and report it as a blocker — the goal is to
+reach the payment screen.
+
+```bash
+$B handoff "Please log in (or create an account if needed), then click Resume."
+$B resume
+$B viewport 390x844   # viewport resets after every handoff — always re-set it
+$B snapshot -i
+```
+
+Continue the funnel capture from wherever the user lands after authentication.
+
 ### CAPTCHAs, MFA, and Cloudflare
 
 Same pattern — hand off to the user:
@@ -319,6 +334,55 @@ $B viewport 390x844
 
 Apply this to **any screen that contains embedded payment fields** — checkout pages
 almost always use a payment processor SDK that renders card inputs in cross-origin iframes.
+
+### Single-viewport SPA pages with inner scrollable container
+
+Some SPA checkout pages lock the `<body>` at exactly the viewport height (`body.scrollHeight === window.innerHeight`)
+but put all their content inside a scrollable inner `<div>`. `scroll_load.js` scrolls `window`
+— which doesn't move — so payment fields below the fold are never loaded or captured.
+
+**Detect it:**
+```javascript
+// Write to /tmp/find_scrollable.js
+[...document.querySelectorAll('*')].filter(el => {
+  const s = getComputedStyle(el);
+  return (s.overflowY === 'auto' || s.overflowY === 'scroll') &&
+         el.scrollHeight > el.clientHeight + 5;
+}).map(el => ({id: el.id, cls: el.className.slice(0,40), scrollH: el.scrollHeight, clientH: el.clientHeight}))
+```
+
+If this returns a container with significantly more `scrollHeight` than `clientHeight`,
+that container is the real scroll target.
+
+**Fix — scroll the inner container and use `--viewport` capture:**
+```javascript
+// Write to /tmp/scroll_inner.js — replace '#questionnaire-container' with the found id/class
+(async()=>{
+  const c = document.querySelector('#questionnaire-container');
+  if (!c) return 'not found';
+  const step = 300;
+  for (let y = 0; y < c.scrollHeight; y += step) {
+    c.scrollTo(0, y);
+    await new Promise(r => setTimeout(r, 200));
+  }
+  c.scrollTo(0, 0);
+  await new Promise(r => setTimeout(r, 500));
+  return { scrollH: c.scrollHeight, clientH: c.clientHeight };
+})()
+```
+
+Then expand the viewport to match the container's full scroll height and take a `--viewport`
+screenshot so the payment iframe renders in one frame:
+
+```bash
+# After inner scroll, expand viewport and capture
+B=/Users/brent/.claude/skills/funnel-capture-with-browse/browse/dist/browse
+_INNER_H=$($B js "document.querySelector('#questionnaire-container')?.scrollHeight")
+$B viewport 390x${_INNER_H}
+$B js "document.querySelector('#questionnaire-container').scrollTo(0,0)"
+$B screenshot --viewport /tmp/{dir}/{NN}_checkout_payment.png
+$B viewport 390x844
+```
 
 ---
 
@@ -645,7 +709,25 @@ advance. Ask for real user data in Step 1 (see "Required inputs" above).
 ```
 
 **For `<select>` state dropdowns:** use native setter + `change` event (same as height
-select fix — see React controlled inputs section above).
+select fix). **Important:** option values are often lowercase full state names
+(`"illinois"`, `"california"`) — NOT abbreviations (`"IL"`, `"CA"`). Always inspect
+option values before setting:
+
+```javascript
+// Write to /tmp/inspect_state.js
+(()=>{
+  const sel = document.querySelector('select[name*="state" i], select[id*="state" i]');
+  if (!sel) return 'not found';
+  return [...sel.options].slice(0,5).map(o => ({text: o.text, value: o.value}));
+})()
+```
+
+Then use the exact value string:
+```javascript
+const setter = Object.getOwnPropertyDescriptor(window.HTMLSelectElement.prototype, 'value').set;
+setter.call(sel, 'illinois');   // NOT 'IL'
+sel.dispatchEvent(new Event('change', { bubbles: true }));
+```
 
 **Button label is "Save and continue"** on profile forms — add it to your click sequence:
 ```bash
@@ -751,3 +833,6 @@ the phone number.
 | Height input filled with phone number | `type="tel"` on height field matched phone logic | Match by `name` attribute (`height.feet`, `height.inches`) not `type`. Fill height/weight before phone |
 | Multi-select checkboxes all stay unchecked despite JS clicks | Custom `<label>+<div>` fake-checkboxes — no `<input>`, no ARIA roles, invisible to snapshot and all JS click approaches | `$B handoff` — only the real browser mouse click updates React state |
 | "Get Started" CTA leads to another sales page, not the quiz | Two-level funnel: landing → sales page → quiz | Inspect CTA hrefs (`app.*` or `/q/`) on the second page to find the real quiz URL; capture sales page as `02_landing_sales_page.png` |
+| Funnel hits a login or create-account wall | Auth gate | `$B handoff "Please log in, then click Resume"` — never stop, always push through to point of purchase |
+| State `<select>` value not set even with native setter | Option values are lowercase full names, not abbreviations | Inspect values first: `[...sel.options].slice(0,5).map(o=>({text:o.text,value:o.value}))`. Use `'illinois'` not `'IL'` |
+| Payment card fields missing despite slow scroll | Body is viewport-locked; content is in an inner scrollable `<div>` | `find_scrollable.js` to detect inner container, scroll it, then `viewport 390x{container.scrollHeight}` + `screenshot --viewport` |
