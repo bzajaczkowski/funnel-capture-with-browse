@@ -1,6 +1,13 @@
 # Browser — technical details
 
-This document covers the command reference and internals of gstack's headless browser.
+This document covers the command reference and internals of the `browse` headless browser CLI (originally part of [gstack](https://github.com/garrytan/gstack)).
+
+> **Note on this fork:** This skill bundles only the `browse` CLI source. Some sections below describe commands that exist in the binary but require the full gstack repo's `extension/` folder to function fully:
+> - **"Chrome extension (Side Panel)"** — requires `~/.claude/skills/gstack/extension`
+> - **"Sidebar agent"** — requires the extension + the `claude` CLI
+> - **"Real browser mode (`connect`)"** — works, but without the Side Panel UI; `handoff` opens a visible Chrome window without gstack's visual indicators
+>
+> All headless commands (the ones used by `funnel-capture-with-browse`: `goto`, `viewport`, `useragent`, `snapshot`, `screenshot`, `click`, `fill`, `select`, `wait`, `eval`, `js`, `press`, `cleanup`, `handoff`, `resume`) work identically to the full gstack install.
 
 ## Command reference
 
