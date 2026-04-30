@@ -4,7 +4,41 @@ A [Claude Code skill](https://docs.anthropic.com/en/docs/claude-code) that walks
 
 This skill is **fully self-contained** — it bundles the `browse` headless browser source and builds the binary locally. No external `gstack` install required.
 
-## Prerequisites
+## Quick install
+
+> **Prerequisite:** [Bun](https://bun.sh/) v1.0+ must be installed. If you don't have it:
+> ```bash
+> curl -fsSL https://bun.sh/install | bash
+> ```
+
+Paste this single command — it clones the skill, builds the binary, downloads Chromium, and wires up the Claude permission:
+
+```bash
+git clone https://github.com/bzajaczkowski/funnel-capture-with-browse.git ~/.claude/skills/funnel-capture-with-browse \
+  && bash ~/.claude/skills/funnel-capture-with-browse/setup.sh \
+  && /usr/bin/python3 -c "
+import json
+from pathlib import Path
+p = Path.home() / '.claude/settings.json'
+s = json.loads(p.read_text()) if p.exists() else {}
+s.setdefault('permissions', {}).setdefault('allow', [])
+entry = 'Bash(' + str(Path.home()) + '/.claude/skills/funnel-capture-with-browse/browse/dist/browse *)'
+if entry not in s['permissions']['allow']:
+    s['permissions']['allow'].append(entry)
+    p.write_text(json.dumps(s, indent=2))
+    print('Permission added to ~/.claude/settings.json')
+else:
+    print('Permission already present')
+"
+```
+
+Then restart Claude Code and you're ready.
+
+---
+
+## Manual installation (step by step)
+
+### Prerequisites
 
 - [Claude Code](https://docs.anthropic.com/en/docs/claude-code)
 - [Bun](https://bun.sh/) v1.0+
@@ -13,8 +47,6 @@ Install Bun if you don't have it:
 ```bash
 curl -fsSL https://bun.sh/install | bash
 ```
-
-## Installation
 
 ### 1. Clone this skill
 
@@ -29,7 +61,7 @@ bash ~/.claude/skills/funnel-capture-with-browse/setup.sh
 ```
 
 This will:
-- Install npm dependencies (`playwright`, `puppeteer-core`, `diff`)
+- Install npm dependencies (`playwright`, `diff`)
 - Compile the `browse` binary (~15 seconds)
 - Download Chromium (~170MB, one-time)
 
