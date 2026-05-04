@@ -16,7 +16,7 @@ Paste this single command — it clones the skill, builds the binary, downloads 
 ```bash
 git clone https://github.com/bzajaczkowski/funnel-capture-with-browse.git ~/.claude/skills/funnel-capture-with-browse \
   && bash ~/.claude/skills/funnel-capture-with-browse/setup.sh \
-  && /usr/bin/python3 -c "
+  && python3 -c "
 import json
 from pathlib import Path
 p = Path.home() / '.claude/settings.json'

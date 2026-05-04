@@ -34,7 +34,7 @@ with `$B eval` throughout the capture.
 If `browse/dist/browse` doesn't exist yet, run setup before anything else:
 
 ```bash
-bash /Users/brent/.claude/skills/funnel-capture-with-browse/setup.sh
+bash $HOME/.claude/skills/funnel-capture-with-browse/setup.sh
 ```
 
 This installs dependencies, compiles the binary from source (~15s), and downloads
@@ -64,7 +64,7 @@ B=~/.claude/skills/funnel-capture-with-browse/browse/dist/browse; $B click @e3
 For permission auto-approval without prompts, add the full binary path to
 `~/.claude/settings.json`:
 ```json
-"Bash(/Users/brent/.claude/skills/funnel-capture-with-browse/browse/dist/browse *)"
+"Bash(/Users/YOUR_USERNAME/.claude/skills/funnel-capture-with-browse/browse/dist/browse *)"
 ```
 
 ### 2. Initialize the browser
@@ -82,9 +82,9 @@ $B viewport 390x844
 helpers once at session start, then use the `/tmp/` paths throughout:
 
 ```bash
-cp /Users/brent/.claude/skills/funnel-capture-with-browse/js/scroll_load.js /tmp/scroll_load.js
-cp /Users/brent/.claude/skills/funnel-capture-with-browse/js/dedup_key.js /tmp/dedup_key.js
-cp /Users/brent/.claude/skills/funnel-capture-with-browse/js/find_buttons.js /tmp/find_buttons.js
+cp $HOME/.claude/skills/funnel-capture-with-browse/js/scroll_load.js /tmp/scroll_load.js
+cp $HOME/.claude/skills/funnel-capture-with-browse/js/dedup_key.js /tmp/dedup_key.js
+cp $HOME/.claude/skills/funnel-capture-with-browse/js/find_buttons.js /tmp/find_buttons.js
 ```
 
 Then use `$B eval /tmp/scroll_load.js` (not `~/.claude/skills/.../scroll_load.js`).
@@ -376,7 +376,7 @@ screenshot so the payment iframe renders in one frame:
 
 ```bash
 # After inner scroll, expand viewport and capture
-B=/Users/brent/.claude/skills/funnel-capture-with-browse/browse/dist/browse
+B=$HOME/.claude/skills/funnel-capture-with-browse/browse/dist/browse
 _INNER_H=$($B js "document.querySelector('#questionnaire-container')?.scrollHeight")
 $B viewport 390x${_INNER_H}
 $B js "document.querySelector('#questionnaire-container').scrollTo(0,0)"
@@ -426,24 +426,24 @@ be its own separate Bash call.
 
 ```bash
 # ✅ Correct — full path, no tilde, single line per Bash call
-B=/Users/brent/.claude/skills/funnel-capture-with-browse/browse/dist/browse; $B goto "https://example.com"
+B=$HOME/.claude/skills/funnel-capture-with-browse/browse/dist/browse; $B goto "https://example.com"
 # (new Bash call)
-B=/Users/brent/.claude/skills/funnel-capture-with-browse/browse/dist/browse; $B wait --load
+B=$HOME/.claude/skills/funnel-capture-with-browse/browse/dist/browse; $B wait --load
 # (new Bash call)
-B=/Users/brent/.claude/skills/funnel-capture-with-browse/browse/dist/browse; $B screenshot /tmp/dir/01_foo.png
+B=$HOME/.claude/skills/funnel-capture-with-browse/browse/dist/browse; $B screenshot /tmp/dir/01_foo.png
 
 # ❌ Wrong — tilde triggers "Tilde in assignment value" security warning every time
 B=~/.claude/skills/funnel-capture-with-browse/browse/dist/browse; $B goto "https://example.com"
 
 # ❌ Wrong — multi-line script triggers prompt on lines 2+
-B=/Users/brent/.claude/skills/funnel-capture-with-browse/browse/dist/browse
+B=$HOME/.claude/skills/funnel-capture-with-browse/browse/dist/browse
 $B goto "https://example.com"
 $B wait --load
 ```
 
 You can chain independent calls using `&&` on a single line:
 ```bash
-B=/Users/brent/.claude/skills/funnel-capture-with-browse/browse/dist/browse; $B eval /tmp/scroll.js && $B screenshot /tmp/dir/01.png
+B=$HOME/.claude/skills/funnel-capture-with-browse/browse/dist/browse; $B eval /tmp/scroll.js && $B screenshot /tmp/dir/01.png
 ```
 
 ### Inline JS safety
@@ -533,9 +533,14 @@ before moving on.
 cp -r /tmp/{output_dir}/ ~/Downloads/
 
 # 2. Upscale to 780px (gstack captures at 390px, DPR=1)
+# macOS:
 for f in ~/Downloads/{output_dir}/*.png; do
   sips --resampleWidth 780 "$f" --out "$f"
 done
+# Linux equivalent (requires ImageMagick):
+# for f in ~/Downloads/{output_dir}/*.png; do
+#   convert "$f" -resize 780 "$f"
+# done
 ```
 
 ---
@@ -543,7 +548,7 @@ done
 ## Generate Manifest
 
 ```bash
-/usr/bin/python3 ~/.claude/skills/funnel-capture-with-browse/scripts/write_manifest.py \
+python3 ~/.claude/skills/funnel-capture-with-browse/scripts/write_manifest.py \
   --name "Site Name" \
   --url "https://example.com/start" \
   --base-dir ~/Downloads \
